@@ -1,0 +1,2 @@
+-- Seed data for development and testing
+-- Run after schema.sql and triggers.sql.

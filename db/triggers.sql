@@ -1,0 +1,2 @@
+-- Database triggers
+-- Add triggers after creating tables in schema.sql.

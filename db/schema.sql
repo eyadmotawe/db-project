@@ -1,0 +1,2 @@
+-- Database schema (tables, constraints, and foreign keys)
+-- Populate in Phase 1 once the relational schema is finalized.
