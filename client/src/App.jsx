@@ -6,6 +6,9 @@ import LoginPage from './pages/LoginPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import SlicePlaceholderPage from './pages/SlicePlaceholderPage.jsx';
+import BooksPage from './pages/BooksPage.jsx';
+import BookFormPage from './pages/BookFormPage.jsx';
+import PublishersPage from './pages/PublishersPage.jsx';
 
 export default function App() {
   return (
@@ -20,19 +23,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/profile" element={<ProfilePage />} />
-
-              <Route
-                path="/books"
-                element={
-                  <SlicePlaceholderPage
-                    title="Discover Books"
-                    subtitle="Search the catalog by ISBN, title, category, author, or publisher."
-                    owner="Member 2 — Catalog, Inventory & Search"
-                    endpoints={['GET /api/books', 'GET /api/books/:isbn']}
-                    showCategories
-                  />
-                }
-              />
+              <Route path="/books" element={<BooksPage />} />
 
               <Route element={<ProtectedRoute role="customer" />}>
                 <Route
@@ -42,12 +33,7 @@ export default function App() {
                       title="Shopping Cart"
                       subtitle="Review selected books, individual prices, and cart totals."
                       owner="Member 3 — Cart, Checkout & Order History"
-                      endpoints={[
-                        'GET /api/cart',
-                        'POST /api/cart',
-                        'PATCH /api/cart/:isbn',
-                        'DELETE /api/cart/:isbn',
-                      ]}
+                      endpoints={['GET /api/cart', 'POST /api/cart', 'PATCH /api/cart/:isbn', 'DELETE /api/cart/:isbn']}
                     />
                   }
                 />
@@ -76,47 +62,10 @@ export default function App() {
               </Route>
 
               <Route element={<ProtectedRoute role="admin" />}>
-                <Route
-                  path="/admin/books/new"
-                  element={
-                    <SlicePlaceholderPage
-                      title="Add New Book"
-                      subtitle="Add a book with publisher, multiple authors, stock quantity, and threshold."
-                      owner="Member 2 — Catalog, Inventory & Search"
-                      endpoints={[
-                        'POST /api/books',
-                        'GET /api/publishers',
-                        'GET /api/authors',
-                      ]}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/books/:isbn/edit"
-                  element={
-                    <SlicePlaceholderPage
-                      title="Modify Book & Stock"
-                      subtitle="Update book attributes, authors, or stock quantity."
-                      owner="Member 2 — Catalog, Inventory & Search"
-                      endpoints={[
-                        'GET /api/books/:isbn',
-                        'PUT /api/books/:isbn',
-                        'PATCH /api/books/:isbn/stock',
-                      ]}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/publishers"
-                  element={
-                    <SlicePlaceholderPage
-                      title="Publishers"
-                      subtitle="View and register book publishers."
-                      owner="Member 2 — Catalog, Inventory & Search"
-                      endpoints={['GET /api/publishers', 'POST /api/publishers']}
-                    />
-                  }
-                />
+                <Route path="/admin/books/new" element={<BookFormPage />} />
+                <Route path="/admin/books/:isbn/edit" element={<BookFormPage edit />} />
+                <Route path="/admin/publishers" element={<PublishersPage />} />
+
                 <Route
                   path="/admin/publisher-orders"
                   element={
@@ -124,10 +73,7 @@ export default function App() {
                       title="Publisher Orders"
                       subtitle="Review and confirm pending replenishment orders."
                       owner="Member 4 — Publisher Orders, Reports & QA"
-                      endpoints={[
-                        'GET /api/publisher-orders',
-                        'PATCH /api/publisher-orders/:id/confirm',
-                      ]}
+                      endpoints={['GET /api/publisher-orders', 'PATCH /api/publisher-orders/:id/confirm']}
                     />
                   }
                 />
@@ -138,13 +84,7 @@ export default function App() {
                       title="System Reports"
                       subtitle="Sales totals, top customers, top books by category, and replenishment reports."
                       owner="Member 4 — Publisher Orders, Reports & QA"
-                      endpoints={[
-                        'GET /api/reports/sales',
-                        'GET /api/reports/top-customers',
-                        'GET /api/reports/top-books',
-                        'GET /api/reports/book-orders/:isbn',
-                        'GET /api/reports/pending-orders',
-                      ]}
+                      endpoints={['GET /api/reports/sales', 'GET /api/reports/top-customers', 'GET /api/reports/top-books', 'GET /api/reports/book-orders/:isbn', 'GET /api/reports/pending-orders']}
                     />
                   }
                 />
