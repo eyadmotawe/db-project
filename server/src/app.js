@@ -20,8 +20,11 @@ app.use((_req, res) => {
 });
 
 app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
   const status = err.status || 500;
-  res.status(status).json({
+  return res.status(status).json({
     error: err.message || 'Internal server error',
   });
 });
