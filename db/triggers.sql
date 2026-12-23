@@ -27,7 +27,8 @@ FOR EACH ROW
 BEGIN
     -- Create exactly one replenishment order when stock crosses from
     -- at/above the threshold to below it.
-    IF OLD.stock_qty >= NEW.threshold
+    IF NEW.stock_qty < OLD.stock_qty
+       AND OLD.stock_qty >= OLD.threshold
        AND NEW.stock_qty < NEW.threshold THEN
         INSERT INTO publisher_orders (isbn, quantity, status)
         VALUES (NEW.isbn, 50, 'Pending');
