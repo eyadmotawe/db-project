@@ -10,6 +10,7 @@
     "dev:server": "npm --workspace=server run dev",
     "dev:client": "npm --workspace=client run dev",
     "start:server": "npm --workspace=server run start",
+    "test:server": "npm --workspace=server test",
     "build:client": "npm --workspace=client run build"
   }
 }
