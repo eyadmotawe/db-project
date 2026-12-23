@@ -29,11 +29,11 @@ All 10 tables and 5 query indexes are defined in `db/schema.sql`. Key convention
 
 Owned by **Member 1** and imported by Members 2, 3, and 4:
 
-- **`requireAuth`:** Validates the JWT token and attaches:
+- **`requireAuth`:** Validates the JWT sent in the `Authorization: Bearer <token>` header and attaches:
   ```js
   req.user = { user_id, username, role }; // role: 'customer' | 'admin'
   ```
-  Returns `401 { "error": "Authentication required" }` if missing or invalid.
+  Returns `401 { "error": "Authentication required" }` if missing or `401 { "error": "Invalid or expired token" }` if invalid/expired.
 - **`requireAdmin`:** Must run after `requireAuth`. Returns `403 { "error": "Admin access required" }` if `req.user.role !== 'admin'`.
 - **`requireCustomer`:** Must run after `requireAuth`. Returns `403 { "error": "Customer access required" }` if `req.user.role !== 'customer'`.
 
@@ -52,7 +52,7 @@ Owned by **Member 1** and imported by Members 2, 3, and 4:
 ```
 
 ### Standard Error Response Shape
-All error responses return JSON `{ "error": "Clear message" }` with standard HTTP codes:
+All error responses return JSON `{ "error": "Clear message" }` (validation errors may also include `"fields": { "<field>": "Reason" }`) with standard HTTP codes:
 - `400` Validation error or DB trigger rejection (e.g., negative stock `SQLSTATE '45000'`)
 - `401` Unauthenticated / invalid credentials
 - `403` Forbidden (wrong role)
