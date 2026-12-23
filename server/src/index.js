@@ -1,8 +1,30 @@
-import './config/env.js';
-import app from './app.js';
+import { Router } from 'express';
+import { checkDbConnection } from '../config/db.js';
+import authRoutes from './authRoutes.js';
+import profileRoutes from './profileRoutes.js';
+import catalogRoutes from './catalogRoutes.js';
 
-const PORT = Number(process.env.PORT) || 5000;
+const router = Router();
 
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+router.get('/health', (_req, res) => {
+  res.json({ status: 'ok' });
 });
+
+router.get('/health/db', async (_req, res) => {
+  try {
+    const connected = await checkDbConnection();
+    res.json({ status: connected ? 'ok' : 'error', database: connected });
+  } catch (error) {
+    res.status(503).json({
+      status: 'error',
+      database: false,
+      message: error.message,
+    });
+  }
+});
+
+router.use('/auth', authRoutes);
+router.use('/profile', profileRoutes);
+router.use('/', catalogRoutes);
+
+export default router;
