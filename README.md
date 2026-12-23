@@ -15,14 +15,20 @@ Full-stack Node.js (Express + MySQL) and React (Vite) starter project.
    npm install
    ```
 
-2. **Configure environment variables**:
+2. **Start MySQL (Docker or Podman)** — automatically runs `db/schema.sql`, `db/triggers.sql`, and `db/seed.sql` on first boot:
+   ```bash
+   docker compose up -d
+   # or: podman compose up -d
+   ```
+
+3. **Configure environment variables**:
    ```bash
    cp server/.env.example server/.env
    cp client/.env.example client/.env
    ```
-   Update `server/.env` with your local MySQL credentials.
+   Update `server/.env` if you use custom MySQL credentials.
 
-3. **Run in development** (in two terminals):
+4. **Run in development** (in two terminals):
    ```bash
    npm run dev:server
    npm run dev:client
