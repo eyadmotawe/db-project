@@ -3,6 +3,8 @@ import { checkDbConnection } from '../config/db.js';
 import authRoutes from './authRoutes.js';
 import profileRoutes from './profileRoutes.js';
 import catalogRoutes from './catalogRoutes.js';
+import publisherOrderRoutes from './publisherOrderRoutes.js';
+import reportRoutes from './reportRoutes.js';
 
 const router = Router();
 
@@ -25,6 +27,8 @@ router.get('/health/db', async (_req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/profile', profileRoutes);
+router.use('/publisher-orders', publisherOrderRoutes);
+router.use('/reports', reportRoutes);
 router.use('/', catalogRoutes);
 
 export default router;
