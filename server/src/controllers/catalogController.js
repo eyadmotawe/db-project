@@ -98,26 +98,41 @@ export async function listAuthors(_req, res) {
 }
 
 export async function listBooks(req, res) {
-  const { isbn, title, category, author, publisher } = req.query;
+  const { q, isbn, title, category, author, publisher } = req.query;
   const conditions = [];
   const values = [];
 
-  if (isbn) {
+  if (q && String(q).trim()) {
+    const pattern = `%${String(q).trim()}%`;
+    conditions.push(`(
+      b.isbn LIKE ?
+      OR b.title LIKE ?
+      OR b.category LIKE ?
+      OR p.name LIKE ?
+      OR EXISTS (
+        SELECT 1 FROM book_authors ba2
+        JOIN authors a2 ON a2.author_id = ba2.author_id
+        WHERE ba2.isbn = b.isbn AND a2.name LIKE ?
+      )
+    )`);
+    values.push(pattern, pattern, pattern, pattern, pattern);
+  }
+  if (isbn && String(isbn).trim()) {
     conditions.push('b.isbn LIKE ?');
     values.push(`%${String(isbn).trim()}%`);
   }
-  if (title) {
+  if (title && String(title).trim()) {
     conditions.push('b.title LIKE ?');
     values.push(`%${String(title).trim()}%`);
   }
-  if (category) {
+  if (category && String(category).trim()) {
     if (!ALLOWED_CATEGORIES.includes(String(category))) {
       return badRequest(res, 'Invalid book category.');
     }
     conditions.push('b.category = ?');
     values.push(String(category));
   }
-  if (author) {
+  if (author && String(author).trim()) {
     conditions.push(`EXISTS (
       SELECT 1 FROM book_authors ba
       JOIN authors a ON a.author_id = ba.author_id
@@ -125,9 +140,10 @@ export async function listBooks(req, res) {
     )`);
     values.push(`%${String(author).trim()}%`);
   }
-  if (publisher) {
+  if (publisher && String(publisher).trim()) {
+    const trimmedPublisher = String(publisher).trim();
     conditions.push('(p.name LIKE ? OR CAST(p.publisher_id AS CHAR) = ?)');
-    values.push(`%${String(publisher).trim()}%`, String(publisher).trim());
+    values.push(`%${trimmedPublisher}%`, trimmedPublisher);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -193,17 +209,27 @@ export async function getBook(req, res) {
   }
 }
 
-function validateBook(body) {
+function parseStrictNumber(value) {
+  if (value === null || value === undefined || typeof value === 'boolean') {
+    return Number.NaN;
+  }
+  if (typeof value === 'string' && value.trim() === '') {
+    return Number.NaN;
+  }
+  return Number(value);
+}
+
+function validateBook(body, { requireStock = true } = {}) {
   const fields = {};
   const isbn = String(body.isbn ?? '').trim();
   const title = String(body.title ?? '').trim();
   const category = String(body.category ?? '');
   const authors = normalizeAuthors(body.authors);
-  const publisherId = Number(body.publisher_id);
-  const publicationYear = Number(body.publication_year);
-  const price = Number(body.price);
-  const stockQty = Number(body.stock_qty);
-  const threshold = Number(body.threshold);
+  const publisherId = parseStrictNumber(body.publisher_id);
+  const publicationYear = parseStrictNumber(body.publication_year);
+  const price = parseStrictNumber(body.price);
+  const stockQty = parseStrictNumber(body.stock_qty);
+  const threshold = parseStrictNumber(body.threshold);
 
   if (!isbn) fields.isbn = 'ISBN is required.';
   if (!title) fields.title = 'Title is required.';
@@ -213,7 +239,9 @@ function validateBook(body) {
   }
   if (!Number.isInteger(publisherId) || publisherId < 1) fields.publisher_id = 'Choose a publisher.';
   if (!Number.isFinite(price) || price <= 0) fields.price = 'Price must be greater than zero.';
-  if (!Number.isInteger(stockQty) || stockQty < 0) fields.stock_qty = 'Stock must be zero or greater.';
+  if (requireStock && (!Number.isInteger(stockQty) || stockQty < 0)) {
+    fields.stock_qty = 'Stock must be zero or greater.';
+  }
   if (!Number.isInteger(threshold) || threshold < 0) fields.threshold = 'Threshold must be zero or greater.';
   if (authors.length === 0) fields.authors = 'Add at least one author.';
 
@@ -286,7 +314,7 @@ export async function createBook(req, res) {
 
 export async function updateBook(req, res) {
   const payload = { ...req.body, isbn: req.params.isbn };
-  const { fields, book } = validateBook(payload);
+  const { fields, book } = validateBook(payload, { requireStock: false });
   if (Object.keys(fields).length) return badRequest(res, 'Please correct the book details.', fields);
 
   const connection = await pool.getConnection();
@@ -336,29 +364,57 @@ export async function updateBook(req, res) {
 }
 
 export async function updateBookStock(req, res) {
-  const stockQty = Number(req.body.stock_qty);
+  const stockQty = parseStrictNumber(req.body?.stock_qty);
   if (!Number.isInteger(stockQty) || stockQty < 0) {
     return badRequest(res, 'Stock quantity must be a non-negative integer.', {
       stock_qty: 'Enter zero or a positive whole number.',
     });
   }
 
+  const connection = await pool.getConnection();
   try {
-    const [result] = await pool.execute(
+    await connection.beginTransaction();
+
+    const [existing] = await connection.execute(
+      'SELECT isbn, stock_qty, threshold FROM books WHERE isbn = ? FOR UPDATE',
+      [req.params.isbn]
+    );
+    if (!existing.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Book not found.' });
+    }
+
+    const [[beforeOrders]] = await connection.execute(
+      'SELECT COUNT(*) AS count FROM publisher_orders WHERE isbn = ?',
+      [req.params.isbn]
+    );
+
+    await connection.execute(
       'UPDATE books SET stock_qty = ? WHERE isbn = ?',
       [stockQty, req.params.isbn]
     );
 
-    if (!result.affectedRows) {
-      const [rows] = await pool.execute(
-        'SELECT isbn FROM books WHERE isbn = ?',
-        [req.params.isbn]
-      );
-      if (!rows.length) return res.status(404).json({ error: 'Book not found.' });
-    }
+    const [[afterOrders]] = await connection.execute(
+      'SELECT COUNT(*) AS count FROM publisher_orders WHERE isbn = ?',
+      [req.params.isbn]
+    );
 
-    return res.json({ message: 'Stock updated successfully.', isbn: req.params.isbn, stock_qty: stockQty });
+    await connection.commit();
+    const replenishmentTriggered = afterOrders.count > beforeOrders.count;
+
+    return res.json({
+      message: replenishmentTriggered
+        ? 'Stock updated. Automatic replenishment order created (+50 copies).'
+        : 'Stock updated successfully.',
+      isbn: req.params.isbn,
+      stock_qty: stockQty,
+      threshold: existing[0].threshold,
+      replenishment_triggered: replenishmentTriggered,
+    });
   } catch (error) {
+    await connection.rollback();
     return sendDatabaseError(res, error, 'Could not update stock.');
+  } finally {
+    connection.release();
   }
 }

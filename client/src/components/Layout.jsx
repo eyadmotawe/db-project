@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   BrandLogoIcon,
@@ -41,16 +48,86 @@ function getInitials(user) {
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isBooksPage = location.pathname === '/books';
+  const urlQ = isBooksPage ? searchParams.get('q') || '' : '';
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(urlQ);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const debounceRef = useRef(null);
+  const lastWrittenQRef = useRef(urlQ);
+  const wasBooksPageRef = useRef(isBooksPage);
 
   const navLinks = isAdmin ? ADMIN_LINKS : CUSTOMER_LINKS;
 
+  useEffect(() => {
+    const enteredBooksPage = !wasBooksPageRef.current && isBooksPage;
+    wasBooksPageRef.current = isBooksPage;
+
+    if (!isBooksPage) return;
+    if (enteredBooksPage || urlQ !== lastWrittenQRef.current) {
+      lastWrittenQRef.current = urlQ;
+      setSearchQuery(urlQ);
+    }
+  }, [isBooksPage, urlQ]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  function syncBooksQuery(value) {
+    const trimmed = value.trim();
+    lastWrittenQRef.current = trimmed;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (trimmed) {
+          next.set('q', trimmed);
+        } else {
+          next.delete('q');
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  }
+
+  function handleSearchChange(e) {
+    const value = e.target.value;
+    setSearchQuery(value);
+
+    if (!isBooksPage) return;
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      syncBooksQuery(value);
+    }, 250);
+  }
+
+  function handleSearchClear() {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setSearchQuery('');
+    if (isBooksPage) {
+      syncBooksQuery('');
+    }
+  }
+
   function handleSearchSubmit(e) {
     e.preventDefault();
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
     const trimmed = searchQuery.trim();
-    navigate(trimmed ? `/books?q=${encodeURIComponent(trimmed)}` : '/books');
+    if (isBooksPage) {
+      syncBooksQuery(trimmed);
+    } else {
+      lastWrittenQRef.current = trimmed;
+      navigate(trimmed ? `/books?q=${encodeURIComponent(trimmed)}` : '/books');
+    }
   }
 
   async function handleLogout() {
@@ -155,12 +232,22 @@ export default function Layout() {
                 <SearchIcon />
               </span>
               <input
-                type="search"
+                type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search your favourite books..."
+                onChange={handleSearchChange}
+                placeholder="Search by title, author, ISBN, or publisher..."
                 aria-label="Search books"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="topbar-search-clear"
+                  aria-label="Clear search"
+                  onClick={handleSearchClear}
+                >
+                  <CloseIcon size={15} />
+                </button>
+              )}
             </form>
           </div>
 
