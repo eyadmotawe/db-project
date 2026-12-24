@@ -216,3 +216,78 @@ export async function getPendingOrders(_req, res) {
     return sendDatabaseError(res, error, 'Could not load pending publisher orders.');
   }
 }
+
+export async function getDashboardSummary(_req, res) {
+  try {
+    const [countsRows] = await pool.execute(
+      `SELECT
+          (SELECT COUNT(*) FROM books) AS total_books,
+          (SELECT COUNT(*) FROM publishers) AS total_publishers,
+          (SELECT COUNT(*) FROM users WHERE role = 'customer') AS total_customers,
+          (SELECT COUNT(*) FROM books WHERE stock_qty < threshold) AS low_stock_count,
+          (SELECT COUNT(*) FROM publisher_orders WHERE status = 'Pending') AS pending_orders_count,
+          (SELECT COUNT(*) FROM publisher_orders WHERE status = 'Confirmed') AS confirmed_orders_count`
+    );
+
+    const [salesRows] = await pool.execute(
+      `SELECT
+          COUNT(DISTINCT co.order_id) AS orders_last_30_days,
+          COALESCE(SUM(coi.quantity), 0) AS books_sold_last_30_days,
+          COALESCE(SUM(coi.quantity * coi.unit_price), 0) AS revenue_last_30_days
+       FROM customer_orders co
+       JOIN customer_order_items coi ON coi.order_id = co.order_id
+       WHERE co.order_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+    );
+
+    const [lowStockBooks] = await pool.execute(
+      `SELECT
+          b.isbn,
+          b.title,
+          b.category,
+          p.name AS publisher_name,
+          b.stock_qty,
+          b.threshold
+       FROM books b
+       JOIN publishers p ON p.publisher_id = b.publisher_id
+       WHERE b.stock_qty < b.threshold
+       ORDER BY (b.threshold - b.stock_qty) DESC, b.title ASC
+       LIMIT 10`
+    );
+
+    const [recentPendingOrders] = await pool.execute(
+      `SELECT
+          po.order_id,
+          po.isbn,
+          b.title,
+          p.name AS publisher_name,
+          po.quantity,
+          po.order_date,
+          po.status
+       FROM publisher_orders po
+       JOIN books b ON b.isbn = po.isbn
+       JOIN publishers p ON p.publisher_id = b.publisher_id
+       WHERE po.status = 'Pending'
+       ORDER BY po.order_date ASC, po.order_id ASC
+       LIMIT 5`
+    );
+
+    const counts = countsRows[0] || {};
+    const sales = salesRows[0] || {};
+
+    return res.json({
+      total_books: Number(counts.total_books || 0),
+      total_publishers: Number(counts.total_publishers || 0),
+      total_customers: Number(counts.total_customers || 0),
+      low_stock_count: Number(counts.low_stock_count || 0),
+      pending_orders_count: Number(counts.pending_orders_count || 0),
+      confirmed_orders_count: Number(counts.confirmed_orders_count || 0),
+      orders_last_30_days: Number(sales.orders_last_30_days || 0),
+      books_sold_last_30_days: Number(sales.books_sold_last_30_days || 0),
+      revenue_last_30_days: Number(sales.revenue_last_30_days || 0),
+      low_stock_books: lowStockBooks,
+      recent_pending_orders: recentPendingOrders,
+    });
+  } catch (error) {
+    return sendDatabaseError(res, error, 'Could not load dashboard summary.');
+  }
+}

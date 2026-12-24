@@ -11,7 +11,7 @@ import BookFormPage from './pages/BookFormPage.jsx';
 import PublishersPage from './pages/PublishersPage.jsx';
 import PublisherOrdersPage from './pages/PublisherOrdersPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
-
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 export default function App() {
   return (
     <BrowserRouter>
@@ -64,6 +64,7 @@ export default function App() {
               </Route>
 
               <Route element={<ProtectedRoute role="admin" />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/admin/books/new" element={<BookFormPage />} />
                 <Route path="/admin/books/:isbn/edit" element={<BookFormPage edit />} />
                 <Route path="/admin/publishers" element={<PublishersPage />} />

@@ -1063,3 +1063,22 @@ textarea {
   font-weight: 800;
   color: var(--text-primary);
 }
+
+
+.quick-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.25rem;
+}
+
+.stat-card--alert {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
