@@ -154,6 +154,7 @@ export async function listBooks(req, res) {
           b.isbn, b.title, b.category, b.publication_year,
           b.publisher_id, p.name AS publisher_name,
           p.publisher_address, b.price, b.stock_qty, b.threshold,
+          b.cover_image_url,
           (b.stock_qty > 0) AS available,
           COALESCE(GROUP_CONCAT(DISTINCT a.name ORDER BY a.name SEPARATOR ', '), '') AS authors
        FROM books b
@@ -163,7 +164,7 @@ export async function listBooks(req, res) {
        ${where}
        GROUP BY b.isbn, b.title, b.category, b.publication_year,
                 b.publisher_id, p.name, p.publisher_address,
-                b.price, b.stock_qty, b.threshold
+                b.price, b.stock_qty, b.threshold, b.cover_image_url
        ORDER BY b.title`,
       values
     );
@@ -183,7 +184,8 @@ export async function getBook(req, res) {
     const [rows] = await pool.execute(
       `SELECT b.isbn, b.title, b.category, b.publication_year,
               b.publisher_id, p.name AS publisher_name,
-              p.publisher_address, b.price, b.stock_qty, b.threshold
+              p.publisher_address, b.price, b.stock_qty, b.threshold,
+              b.cover_image_url
        FROM books b
        JOIN publishers p ON p.publisher_id = b.publisher_id
        WHERE b.isbn = ?`,
@@ -219,6 +221,31 @@ function parseStrictNumber(value) {
   return Number(value);
 }
 
+function validateCoverImageUrl(value) {
+  if (value === undefined || value === null) {
+    return { value: null, error: null };
+  }
+  if (typeof value !== 'string') {
+    return { value: null, error: 'Cover image URL must be a string.' };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { value: null, error: null };
+  }
+  if (trimmed.length > 500) {
+    return { value: null, error: 'Cover image URL must be 500 characters or fewer.' };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { value: null, error: 'Cover image URL must start with http:// or https://.' };
+    }
+    return { value: trimmed, error: null };
+  } catch {
+    return { value: null, error: 'Enter a valid http:// or https:// image URL.' };
+  }
+}
+
 function validateBook(body, { requireStock = true } = {}) {
   const fields = {};
   const isbn = String(body.isbn ?? '').trim();
@@ -230,6 +257,10 @@ function validateBook(body, { requireStock = true } = {}) {
   const price = parseStrictNumber(body.price);
   const stockQty = parseStrictNumber(body.stock_qty);
   const threshold = parseStrictNumber(body.threshold);
+  const hasCoverImageUrl = Object.prototype.hasOwnProperty.call(body, 'cover_image_url');
+  const { value: coverImageUrl, error: coverImageError } = validateCoverImageUrl(
+    body.cover_image_url
+  );
 
   if (!isbn) fields.isbn = 'ISBN is required.';
   if (!title) fields.title = 'Title is required.';
@@ -244,12 +275,14 @@ function validateBook(body, { requireStock = true } = {}) {
   }
   if (!Number.isInteger(threshold) || threshold < 0) fields.threshold = 'Threshold must be zero or greater.';
   if (authors.length === 0) fields.authors = 'Add at least one author.';
+  if (coverImageError) fields.cover_image_url = coverImageError;
 
   return {
     fields,
     book: {
       isbn, title, category, authors, publisherId,
       publicationYear, price, stockQty, threshold,
+      coverImageUrl, hasCoverImageUrl,
     },
   };
 }
@@ -293,11 +326,12 @@ export async function createBook(req, res) {
 
     await connection.execute(
       `INSERT INTO books
-       (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         book.isbn, book.title, book.category, book.publicationYear,
         book.publisherId, book.price, book.stockQty, book.threshold,
+        book.coverImageUrl,
       ]
     );
 
@@ -339,16 +373,30 @@ export async function updateBook(req, res) {
       return badRequest(res, 'Selected publisher does not exist.');
     }
 
-    await connection.execute(
-      `UPDATE books
-       SET title = ?, category = ?, publication_year = ?, publisher_id = ?,
-           price = ?, threshold = ?
-       WHERE isbn = ?`,
-      [
-        book.title, book.category, book.publicationYear,
-        book.publisherId, book.price, book.threshold, req.params.isbn,
-      ]
-    );
+    if (book.hasCoverImageUrl) {
+      await connection.execute(
+        `UPDATE books
+         SET title = ?, category = ?, publication_year = ?, publisher_id = ?,
+             price = ?, threshold = ?, cover_image_url = ?
+         WHERE isbn = ?`,
+        [
+          book.title, book.category, book.publicationYear,
+          book.publisherId, book.price, book.threshold,
+          book.coverImageUrl, req.params.isbn,
+        ]
+      );
+    } else {
+      await connection.execute(
+        `UPDATE books
+         SET title = ?, category = ?, publication_year = ?, publisher_id = ?,
+             price = ?, threshold = ?
+         WHERE isbn = ?`,
+        [
+          book.title, book.category, book.publicationYear,
+          book.publisherId, book.price, book.threshold, req.params.isbn,
+        ]
+      );
+    }
 
     await connection.execute('DELETE FROM book_authors WHERE isbn = ?', [req.params.isbn]);
     await replaceBookAuthors(connection, req.params.isbn, book.authors);
