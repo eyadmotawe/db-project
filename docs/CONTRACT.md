@@ -10,6 +10,7 @@ All 10 tables and 5 query indexes are defined in `db/schema.sql`. Key convention
 
 - **`users.role`:** Lowercase `'customer'` (default) or `'admin'`. JavaScript role checks must match lowercase (`req.user.role === 'admin'`).
 - **`books.category`:** Exact Title Case values: `'Science'`, `'Art'`, `'Religion'`, `'History'`, `'Geography'`.
+- **`books.cover_image_url`:** Optional nullable `VARCHAR(500)` URL for book cover imagery (`DEFAULT NULL`, backward-compatible).
 - **`publishers`:** Address column is named **`publisher_address`** (not `address`).
 - **`authors` & `book_authors`:** Separate normalized `authors(author_id, name UNIQUE)` table linked via `book_authors(isbn, author_id)`.
   - When adding books, upsert author names into `authors` and link in `book_authors` within a single transaction (minimum 1 author).
@@ -80,10 +81,10 @@ All error responses return JSON `{ "error": "Clear message" }` (validation error
 | `GET` | `/api/publishers` | Auth | Lists publishers (`publisher_id`, `name`, `publisher_address`, `phone`). |
 | `POST` | `/api/publishers` | Admin | Creates a publisher. |
 | `GET` | `/api/authors` | Auth | Lists authors (`author_id`, `name`). |
-| `GET` | `/api/books` | Auth | Search by query params: `isbn`, `title`, `category`, `author`, `publisher`. Deduplicated with authors list & stock availability. |
-| `GET` | `/api/books/:isbn` | Auth | Single book detail with authors. |
-| `POST` | `/api/books` | Admin | Transactional add book + `>= 1` authors + `stock_qty` + `threshold`. |
-| `PUT` | `/api/books/:isbn` | Admin | Transactional update book metadata & authors. |
+| `GET` | `/api/books` | Auth | Search by query params: `isbn`, `title`, `category`, `author`, `publisher`. Deduplicated with authors list, `cover_image_url`, & stock availability. |
+| `GET` | `/api/books/:isbn` | Auth | Single book detail with authors & `cover_image_url`. |
+| `POST` | `/api/books` | Admin | Transactional add book + `>= 1` authors + `stock_qty` + `threshold` + optional `cover_image_url`. |
+| `PUT` | `/api/books/:isbn` | Admin | Transactional update book metadata, optional `cover_image_url`, & authors. |
 | `PATCH` | `/api/books/:isbn/stock` | Admin | Updates `stock_qty`; surfaces `trg_prevent_negative_stock` as `400`. |
 
 ### Member 3 — Cart, Checkout & Order History

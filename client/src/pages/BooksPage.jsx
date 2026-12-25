@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
-import { CloseIcon, SlidersIcon } from '../components/Icons.jsx';
+import BookCard from '../components/books/BookCard.jsx';
+import BookShelfRow from '../components/books/BookShelfRow.jsx';
+import BookTable from '../components/books/BookTable.jsx';
+import {
+  CloseIcon,
+  GridViewIcon,
+  SlidersIcon,
+  TableViewIcon,
+} from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const CATEGORIES = ['Science', 'Art', 'Religion', 'History', 'Geography'];
 const ADVANCED_KEYS = ['isbn', 'title', 'author', 'publisher'];
+const VIEW_STORAGE_KEY = 'bookbase_admin_catalog_view';
 const FILTER_LABELS = {
   q: 'Search',
   category: 'Category',
@@ -24,6 +33,15 @@ function readAdvanced(searchParams) {
   };
 }
 
+function readSavedViewMode() {
+  try {
+    const stored = localStorage.getItem(VIEW_STORAGE_KEY);
+    return stored === 'table' ? 'table' : 'visual';
+  } catch {
+    return 'visual';
+  }
+}
+
 export default function BooksPage() {
   const { isAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,6 +54,7 @@ export default function BooksPage() {
   const [filtersOpen, setFiltersOpen] = useState(() =>
     ADVANCED_KEYS.some((key) => Boolean(searchParams.get(key)))
   );
+  const [viewMode, setViewMode] = useState(() => readSavedViewMode());
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -105,6 +124,34 @@ export default function BooksPage() {
     return chips;
   }, [searchParams]);
 
+  const hasActiveFilters = activeChips.length > 0;
+  const effectiveViewMode = isAdmin ? viewMode : 'visual';
+
+  const shelves = useMemo(() => {
+    const grouped = new Map();
+    for (const cat of CATEGORIES) {
+      grouped.set(cat, []);
+    }
+    for (const book of books) {
+      if (!grouped.has(book.category)) {
+        grouped.set(book.category, []);
+      }
+      grouped.get(book.category).push(book);
+    }
+    return [...grouped.entries()]
+      .filter(([, list]) => list.length > 0)
+      .map(([cat, list]) => ({ category: cat, books: list }));
+  }, [books]);
+
+  function changeViewMode(nextMode) {
+    setViewMode(nextMode);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function commitAdvanced(nextAdvanced) {
     lastWrittenAdvancedRef.current = ADVANCED_KEYS.map((k) => nextAdvanced[k].trim()).join('\0');
     setSearchParams(
@@ -156,6 +203,17 @@ export default function BooksPage() {
     );
   }
 
+  function openCategoryFromShelf(targetCategory) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('category', targetCategory);
+        return next;
+      },
+      { replace: true }
+    );
+  }
+
   function removeFilter(key) {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (ADVANCED_KEYS.includes(key)) {
@@ -181,13 +239,18 @@ export default function BooksPage() {
     setSearchParams({}, { replace: true });
   }
 
+  const inStockCount = useMemo(
+    () => books.filter((book) => book.available).length,
+    [books]
+  );
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1 className="page-title">Discover Books</h1>
           <p className="page-subtitle">
-            Use the search bar above or filter by category, ISBN, author, and publisher.
+            Browse curated category shelves or filter by ISBN, title, author, and publisher.
           </p>
         </div>
         {isAdmin && (
@@ -218,18 +281,49 @@ export default function BooksPage() {
           ))}
         </div>
 
-        <button
-          type="button"
-          className={`filter-toggle ${filtersOpen || activeAdvancedCount > 0 ? 'filter-toggle--active' : ''}`}
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <SlidersIcon />
-          <span>Filters</span>
-          {activeAdvancedCount > 0 && (
-            <span className="filter-badge">{activeAdvancedCount}</span>
+        <div className="catalog-toolbar-actions">
+          {isAdmin && (
+            <div className="view-toggle" role="group" aria-label="Catalog view">
+              <button
+                type="button"
+                className={`view-toggle-btn ${
+                  effectiveViewMode === 'visual' ? 'view-toggle-btn--active' : ''
+                }`}
+                aria-pressed={effectiveViewMode === 'visual'}
+                onClick={() => changeViewMode('visual')}
+              >
+                <GridViewIcon size={15} />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                className={`view-toggle-btn ${
+                  effectiveViewMode === 'table' ? 'view-toggle-btn--active' : ''
+                }`}
+                aria-pressed={effectiveViewMode === 'table'}
+                onClick={() => changeViewMode('table')}
+              >
+                <TableViewIcon size={15} />
+                <span>Table</span>
+              </button>
+            </div>
           )}
-        </button>
+
+          <button
+            type="button"
+            className={`filter-toggle ${
+              filtersOpen || activeAdvancedCount > 0 ? 'filter-toggle--active' : ''
+            }`}
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersIcon />
+            <span>Filters</span>
+            {activeAdvancedCount > 0 && (
+              <span className="filter-badge">{activeAdvancedCount}</span>
+            )}
+          </button>
+        </div>
       </div>
 
       {filtersOpen && (
@@ -306,21 +400,27 @@ export default function BooksPage() {
 
       {error && <div className="alert alert--error">{error}</div>}
 
-      <section className="card">
-        <div className="section-heading">
-          <h2 className="card-title">
-            {category ? `${category} Books` : 'Catalog'}
-          </h2>
-          <span className="result-count">
-            {loading
-              ? 'Searching...'
-              : `${books.length} result${books.length === 1 ? '' : 's'}`}
-          </span>
-        </div>
-
-        {loading ? (
-          <p className="empty-state">Loading books...</p>
-        ) : books.length === 0 ? (
+      {loading ? (
+        effectiveViewMode === 'table' ? (
+          <section className="card">
+            <p className="empty-state">Loading books...</p>
+          </section>
+        ) : (
+          <section className="card">
+            <div className="book-grid" aria-busy="true" aria-label="Loading books">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="book-card-skeleton">
+                  <div className="book-card-skeleton-cover" />
+                  <div className="book-card-skeleton-line book-card-skeleton-line--short" />
+                  <div className="book-card-skeleton-line" />
+                  <div className="book-card-skeleton-line book-card-skeleton-line--med" />
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      ) : books.length === 0 ? (
+        <section className="card">
           <div className="empty-state">
             <p>
               {activeChips.length > 0 || q
@@ -337,65 +437,76 @@ export default function BooksPage() {
               </button>
             )}
           </div>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Book</th>
-                  <th>Authors</th>
-                  <th>Category</th>
-                  <th>Publisher</th>
-                  <th>Price</th>
-                  <th>Availability</th>
-                  {isAdmin && <th>Manage</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {books.map((book) => (
-                  <tr key={book.isbn}>
-                    <td>
-                      <div className="book-cell-title">{book.title}</div>
-                      <div className="book-cell-meta">
-                        {book.isbn} · {book.publication_year}
-                      </div>
-                    </td>
-                    <td>{book.authors.join(', ') || '—'}</td>
-                    <td>
-                      <span className="category-tag">{book.category}</span>
-                    </td>
-                    <td>{book.publisher_name}</td>
-                    <td className="price-cell">${Number(book.price).toFixed(2)}</td>
-                    <td>
-                      <span
-                        className={`status-pill ${
-                          book.available
-                            ? 'status-pill--success'
-                            : 'status-pill--muted'
-                        }`}
-                      >
-                        {book.available
-                          ? `In stock (${book.stock_qty})`
-                          : 'Out of stock'}
-                      </span>
-                    </td>
-                    {isAdmin && (
-                      <td>
-                        <Link
-                          className="table-action-link"
-                          to={`/admin/books/${encodeURIComponent(book.isbn)}/edit`}
-                        >
-                          Edit / Stock
-                        </Link>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        </section>
+      ) : effectiveViewMode === 'table' ? (
+        <section className="card">
+          <div className="section-heading">
+            <h2 className="card-title">
+              {category ? `${category} Books` : 'Catalog'}
+            </h2>
+            <span className="result-count">
+              {books.length} result{books.length === 1 ? '' : 's'}
+            </span>
           </div>
-        )}
-      </section>
+          <BookTable books={books} isAdmin={isAdmin} />
+        </section>
+      ) : !hasActiveFilters ? (
+        <div className="shelf-stack">
+          <div className="catalog-summary-strip">
+            <span className="catalog-summary-text">
+              Showing <strong>{books.length}</strong>{' '}
+              {books.length === 1 ? 'book' : 'books'} across{' '}
+              <strong>{shelves.length}</strong>{' '}
+              {shelves.length === 1 ? 'category' : 'categories'}
+            </span>
+            <span className="catalog-summary-meta">
+              {inStockCount} in stock
+            </span>
+          </div>
+
+          {shelves.map((shelf) => (
+            <BookShelfRow
+              key={shelf.category}
+              category={shelf.category}
+              books={shelf.books}
+              isAdmin={isAdmin}
+              onSelectCategory={openCategoryFromShelf}
+            />
+          ))}
+        </div>
+      ) : (
+        <section className="card">
+          <div className="section-heading">
+            <div className="section-heading-left">
+              <h2 className="card-title">
+                {category ? `${category} Books` : 'Search Results'}
+              </h2>
+              <span className="result-count">
+                {books.length} result{books.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={clearAllFilters}
+            >
+              All shelves
+            </button>
+          </div>
+
+          <div className="book-grid">
+            {books.map((book) => (
+              <BookCard
+                key={book.isbn}
+                book={book}
+                isAdmin={isAdmin}
+                variant="grid"
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

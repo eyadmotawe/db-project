@@ -53,65 +53,77 @@ INSERT IGNORE INTO authors (name) VALUES
   ('Tim Burt');
 
 -- Books (3 per category, including multi-author and out-of-stock examples)
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0553380163', 'A Brief History of Time', 'Science', 1988, p.publisher_id, 18.99, 24, 8
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0553380163', 'A Brief History of Time', 'Science', 1988, p.publisher_id, 18.99, 24, 8, 'https://covers.openlibrary.org/b/isbn/9780553380163-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Bantam Books';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0345539434', 'Cosmos', 'Science', 1980, p.publisher_id, 21.50, 16, 6
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0345539434', 'Cosmos', 'Science', 1980, p.publisher_id, 21.50, 16, 6, 'https://covers.openlibrary.org/b/isbn/9780345539434-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Penguin Random House';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0262046305', 'Introduction to Algorithms', 'Science', 2022, p.publisher_id, 95.00, 12, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0262046305', 'Introduction to Algorithms', 'Science', 2022, p.publisher_id, 95.00, 12, 5, 'https://covers.openlibrary.org/b/isbn/9780262046305-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'MIT Press';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0714832470', 'The Story of Art', 'Art', 1995, p.publisher_id, 49.95, 14, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0714832470', 'The Story of Art', 'Art', 1995, p.publisher_id, 49.95, 14, 5, 'https://covers.openlibrary.org/b/isbn/9780714832470-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Phaidon Press';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0140135152', 'Ways of Seeing', 'Art', 1972, p.publisher_id, 15.50, 0, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0140135152', 'Ways of Seeing', 'Art', 1972, p.publisher_id, 15.50, 0, 5, 'https://covers.openlibrary.org/b/isbn/9780140135152-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Penguin Random House';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0500203781', 'World of Art: Modern Architecture', 'Art', 2020, p.publisher_id, 34.00, 9, 4
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0500203781', 'World of Art: Modern Architecture', 'Art', 2020, p.publisher_id, 34.00, 9, 4, 'https://covers.openlibrary.org/b/isbn/9780500203781-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Thames & Hudson';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0345384560', 'A History of God', 'Religion', 1993, p.publisher_id, 19.00, 18, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0345384560', 'A History of God', 'Religion', 1993, p.publisher_id, 19.00, 18, 5, 'https://covers.openlibrary.org/b/isbn/9780345384560-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Penguin Random House';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0061660184', 'The World''s Religions', 'Religion', 2009, p.publisher_id, 22.99, 11, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0061660184', 'The World''s Religions', 'Religion', 2009, p.publisher_id, 22.99, 11, 5, 'https://covers.openlibrary.org/b/isbn/9780061660184-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'HarperOne';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0199535958', 'The Qur''an: A New Translation', 'Religion', 2008, p.publisher_id, 16.75, 30, 10
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0199535958', 'The Qur''an: A New Translation', 'Religion', 2008, p.publisher_id, 16.75, 30, 10, 'https://covers.openlibrary.org/b/isbn/9780199535958-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Oxford University Press';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0062316097', 'Sapiens: A Brief History of Humankind', 'History', 2015, p.publisher_id, 24.99, 28, 10
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0062316097', 'Sapiens: A Brief History of Humankind', 'History', 2015, p.publisher_id, 24.99, 28, 10, 'https://covers.openlibrary.org/b/isbn/9780062316097-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'HarperOne';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0143111382', 'The Silk Roads: A New History of the World', 'History', 2016, p.publisher_id, 23.50, 7, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0143111382', 'The Silk Roads: A New History of the World', 'History', 2016, p.publisher_id, 23.50, 7, 5, 'https://covers.openlibrary.org/b/isbn/9780143111382-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Penguin Random House';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0195070200', 'A History of the Arab Peoples', 'History', 2002, p.publisher_id, 29.95, 0, 4
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0195070200', 'A History of the Arab Peoples', 'History', 2002, p.publisher_id, 29.95, 0, 4, 'https://covers.openlibrary.org/b/isbn/9780195070200-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Oxford University Press';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-1501121470', 'Prisoners of Geography', 'Geography', 2015, p.publisher_id, 17.99, 20, 6
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-1501121470', 'Prisoners of Geography', 'Geography', 2015, p.publisher_id, 17.99, 20, 6, 'https://covers.openlibrary.org/b/isbn/9781501121470-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Scribner';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0393317558', 'Guns, Germs, and Steel', 'Geography', 1999, p.publisher_id, 20.95, 15, 5
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0393317558', 'Guns, Germs, and Steel', 'Geography', 1999, p.publisher_id, 20.95, 15, 5, 'https://covers.openlibrary.org/b/isbn/9780393317558-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'W. W. Norton & Company';
 
-INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold)
-SELECT '978-0199680856', 'Physical Geography: A Very Short Introduction', 'Geography', 2014, p.publisher_id, 12.95, 22, 8
+INSERT IGNORE INTO books (isbn, title, category, publication_year, publisher_id, price, stock_qty, threshold, cover_image_url)
+SELECT '978-0199680856', 'Physical Geography: A Very Short Introduction', 'Geography', 2014, p.publisher_id, 12.95, 22, 8, 'https://covers.openlibrary.org/b/isbn/9780199680856-L.jpg?default=false'
 FROM publishers p WHERE p.name = 'Oxford University Press';
+
+-- Backfill cover URLs for already-seeded books after schema upgrades (preserves custom URLs)
+UPDATE books
+SET cover_image_url = CONCAT('https://covers.openlibrary.org/b/isbn/', REPLACE(isbn, '-', ''), '-L.jpg?default=false')
+WHERE cover_image_url IS NULL
+  AND isbn IN (
+    '978-0553380163', '978-0345539434', '978-0262046305',
+    '978-0714832470', '978-0140135152', '978-0500203781',
+    '978-0345384560', '978-0061660184', '978-0199535958',
+    '978-0062316097', '978-0143111382', '978-0195070200',
+    '978-1501121470', '978-0393317558', '978-0199680856'
+  );
 
 -- Book-Author links
 INSERT IGNORE INTO book_authors (isbn, author_id)

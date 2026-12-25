@@ -32,7 +32,8 @@ CREATE TABLE books (
         ON DELETE RESTRICT,
     price            DECIMAL(10, 2) NOT NULL CHECK (price > 0),
     stock_qty        INT            NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-    threshold        INT            NOT NULL CHECK (threshold >= 0)
+    threshold        INT            NOT NULL CHECK (threshold >= 0),
+    cover_image_url  VARCHAR(500)   NULL DEFAULT NULL
 );
 
 CREATE TABLE authors (

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
+import BookCover from '../components/books/BookCover.jsx';
+import { getOpenLibraryCoverUrl } from '../utils/bookCover.js';
 
 const CATEGORIES = ['Science', 'Art', 'Religion', 'History', 'Geography'];
 const INITIAL = {
@@ -13,6 +15,7 @@ const INITIAL = {
   stock_qty: '0',
   threshold: '0',
   authorsText: '',
+  cover_image_url: '',
 };
 
 export default function BookFormPage({ edit = false }) {
@@ -63,6 +66,7 @@ export default function BookFormPage({ edit = false }) {
             stock_qty: String(book.stock_qty),
             threshold: String(book.threshold),
             authorsText: book.authors.join(', '),
+            cover_image_url: book.cover_image_url || '',
           });
           setCurrentStock(Number(book.stock_qty));
           setStockInput(String(book.stock_qty));
@@ -117,6 +121,7 @@ export default function BookFormPage({ edit = false }) {
         .split(',')
         .map((name) => name.trim())
         .filter(Boolean),
+      cover_image_url: form.cover_image_url.trim() || null,
     };
 
     if (!edit) {
@@ -181,6 +186,32 @@ export default function BookFormPage({ edit = false }) {
     } finally {
       setUpdatingStock(false);
     }
+  }
+
+  const parsedAuthors = form.authorsText
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const openLibrarySuggestion = getOpenLibraryCoverUrl(form.isbn);
+  const previewBook = {
+    isbn: form.isbn,
+    title: form.title || 'Book Title Preview',
+    category: form.category,
+    authors: parsedAuthors,
+    cover_image_url: form.cover_image_url,
+  };
+
+  function applyCoverUrl(nextUrl) {
+    setForm((current) => ({ ...current, cover_image_url: nextUrl }));
+    if (fieldErrors.cover_image_url) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next.cover_image_url;
+        return next;
+      });
+    }
+    if (error) setError('');
+    if (success) setSuccess('');
   }
 
   const parsedThreshold = Number(form.threshold);
@@ -484,6 +515,58 @@ export default function BookFormPage({ edit = false }) {
                     <span className="field-error">{fieldErrors.authors}</span>
                   )}
                 </label>
+
+                <div className="form-field form-field--full cover-editor">
+                  <div className="cover-editor-preview">
+                    <BookCover book={previewBook} size="preview" />
+                  </div>
+
+                  <div className="cover-editor-controls">
+                    <label className="form-label" htmlFor="book-cover-url">
+                      Cover image URL (optional)
+                    </label>
+                    <input
+                      id="book-cover-url"
+                      className={`form-input ${
+                        fieldErrors.cover_image_url ? 'form-input--error' : ''
+                      }`}
+                      type="url"
+                      name="cover_image_url"
+                      value={form.cover_image_url}
+                      onChange={change}
+                      placeholder="https://covers.openlibrary.org/b/isbn/9780553380163-L.jpg?default=false"
+                    />
+                    {fieldErrors.cover_image_url ? (
+                      <span className="field-error">{fieldErrors.cover_image_url}</span>
+                    ) : (
+                      <span className="field-hint">
+                        Leave blank to automatically try an Open Library cover by ISBN, or fall back to a styled book cover.
+                      </span>
+                    )}
+
+                    <div className="cover-editor-actions">
+                      {openLibrarySuggestion &&
+                        form.cover_image_url.trim() !== openLibrarySuggestion && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            onClick={() => applyCoverUrl(openLibrarySuggestion)}
+                          >
+                            Use Open Library ISBN cover
+                          </button>
+                        )}
+                      {form.cover_image_url && (
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          onClick={() => applyCoverUrl('')}
+                        >
+                          Clear URL
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="form-actions">
