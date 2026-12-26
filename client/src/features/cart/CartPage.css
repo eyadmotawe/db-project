@@ -1,0 +1,58 @@
+.cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.cart-title,
+.cart-isbn,
+.cart-warning { display: block; }
+
+.cart-isbn { color: var(--text-muted); }
+.cart-warning { color: var(--danger); }
+
+.cart-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+}
+
+.cart-stepper button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cart-stepper button:disabled { opacity: 0.35; cursor: default; }
+.cart-stepper span { min-width: 2ch; text-align: center; font-weight: 600; }
+
+.cart-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.cart-summary dt { color: var(--text-secondary); }
+.cart-summary dd { margin: 0; text-align: right; }
+
+.cart-summary .cart-total {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .cart-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cart-checkout { display: grid; gap: 1rem; max-width: 420px; }
+.cart-order { margin-bottom: 1rem; }
+.cart-success { margin-bottom: 1rem; font-weight: 600; }

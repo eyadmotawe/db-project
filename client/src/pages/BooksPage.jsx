@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
+import AddToCartButton from '../features/cart/AddToCartButton.jsx';
+
 const CATEGORIES = ['Science', 'Art', 'Religion', 'History', 'Geography'];
 
 export default function BooksPage() {
@@ -114,7 +116,7 @@ export default function BooksPage() {
           <div className="table-wrap">
             <table className="data-table">
               <thead>
-                <tr><th>Book</th><th>Authors</th><th>Category</th><th>Publisher</th><th>Price</th><th>Availability</th>{isAdmin && <th>Manage</th>}</tr>
+                <tr><th>Book</th><th>Authors</th><th>Category</th><th>Publisher</th><th>Price</th><th>Availability</th>{isAdmin && <th>Manage</th>}{!isAdmin && <th>Cart</th>}</tr>
               </thead>
               <tbody>
                 {books.map((book) => (
@@ -126,6 +128,7 @@ export default function BooksPage() {
                     <td>{Number(book.price).toFixed(2)}</td>
                     <td><span className={`status-pill ${book.available ? 'status-pill--success' : 'status-pill--muted'}`}>{book.available ? `In stock (${book.stock_qty})` : 'Out of stock'}</span></td>
                     {isAdmin && <td><Link to={`/admin/books/${encodeURIComponent(book.isbn)}/edit`}>Edit / Stock</Link></td>}
+                    {!isAdmin && <td><AddToCartButton isbn={book.isbn} available={book.available} /></td>}
                   </tr>
                 ))}
               </tbody>

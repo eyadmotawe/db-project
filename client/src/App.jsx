@@ -12,6 +12,9 @@ import PublishersPage from './pages/PublishersPage.jsx';
 import PublisherOrdersPage from './pages/PublisherOrdersPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
+import CartPage from './features/cart/CartPage.jsx';
+import CheckoutPage from './features/cart/CheckoutPage.jsx';
+import OrdersPage from './features/cart/OrdersPage.jsx';
 export default function App() {
   return (
     <BrowserRouter>
@@ -28,6 +31,10 @@ export default function App() {
               <Route path="/books" element={<BooksPage />} />
 
               <Route element={<ProtectedRoute role="customer" />}>
+                {/* Declared first, so these take precedence over the placeholders below. */}
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
                 <Route
                   path="/cart"
                   element={
@@ -46,7 +53,7 @@ export default function App() {
                       title="Checkout"
                       subtitle="Validate credit card details and complete your order."
                       owner="Member 3 — Cart, Checkout & Order History"
-                      endpoints={['POST /api/checkout']}
+                      endpoints={['POST /api/cart/checkout']}
                     />
                   }
                 />
