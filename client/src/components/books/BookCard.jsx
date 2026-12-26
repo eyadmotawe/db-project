@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AddToCartButton from '../../features/cart/AddToCartButton.jsx';
 import BookCover from './BookCover.jsx';
 
 function formatPriceParts(price) {
@@ -87,13 +88,19 @@ export default function BookCard({ book, isAdmin = false, variant = 'grid' }) {
 
           <div className="book-card-isbn">ISBN {book.isbn}</div>
 
-          {isAdmin && (
+          {isAdmin ? (
             <Link
               className="btn btn--secondary btn--sm btn--full book-card-action"
               to={`/admin/books/${encodeURIComponent(book.isbn)}/edit`}
             >
               Edit / Stock
             </Link>
+          ) : (
+            <AddToCartButton
+              isbn={book.isbn}
+              available={!isOutOfStock}
+              className="btn--full book-card-action"
+            />
           )}
         </div>
       </div>

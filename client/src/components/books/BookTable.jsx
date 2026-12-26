@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AddToCartButton from '../../features/cart/AddToCartButton.jsx';
 import BookCover from './BookCover.jsx';
 
 export default function BookTable({ books, isAdmin = false }) {
@@ -13,7 +14,7 @@ export default function BookTable({ books, isAdmin = false }) {
             <th>Publisher</th>
             <th>Price</th>
             <th>Availability</th>
-            {isAdmin && <th>Manage</th>}
+            {isAdmin ? <th>Manage</th> : <th>Cart</th>}
           </tr>
         </thead>
         <tbody>
@@ -56,7 +57,7 @@ export default function BookTable({ books, isAdmin = false }) {
                       : 'Out of stock'}
                   </span>
                 </td>
-                {isAdmin && (
+                {isAdmin ? (
                   <td>
                     <Link
                       className="table-action-link"
@@ -64,6 +65,10 @@ export default function BookTable({ books, isAdmin = false }) {
                     >
                       Edit / Stock
                     </Link>
+                  </td>
+                ) : (
+                  <td>
+                    <AddToCartButton isbn={book.isbn} available={book.available} />
                   </td>
                 )}
               </tr>
