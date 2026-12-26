@@ -24,6 +24,7 @@ const CUSTOMER_LINKS = [
 ];
 
 const ADMIN_LINKS = [
+  { to: '/admin', label: 'Dashboard', icon: ChartIcon },
   { to: '/books', label: 'Catalog & Search', icon: DiscoverIcon },
   { to: '/admin/books/new', label: 'Add Book', icon: PlusBookIcon },
   { to: '/admin/publishers', label: 'Publishers', icon: BuildingIcon },
@@ -94,7 +95,7 @@ export default function Layout() {
             <NavLink
               key={to}
               to={to}
-              end={to === '/books'}
+              end={to === '/books' || to === '/admin'}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 `nav-item ${isActive ? 'nav-item--active' : ''}`
