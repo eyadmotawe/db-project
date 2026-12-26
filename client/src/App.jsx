@@ -9,7 +9,9 @@ import SlicePlaceholderPage from './pages/SlicePlaceholderPage.jsx';
 import BooksPage from './pages/BooksPage.jsx';
 import BookFormPage from './pages/BookFormPage.jsx';
 import PublishersPage from './pages/PublishersPage.jsx';
-
+import PublisherOrdersPage from './pages/PublisherOrdersPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 export default function App() {
   return (
     <BrowserRouter>
@@ -62,32 +64,12 @@ export default function App() {
               </Route>
 
               <Route element={<ProtectedRoute role="admin" />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/admin/books/new" element={<BookFormPage />} />
                 <Route path="/admin/books/:isbn/edit" element={<BookFormPage edit />} />
                 <Route path="/admin/publishers" element={<PublishersPage />} />
-
-                <Route
-                  path="/admin/publisher-orders"
-                  element={
-                    <SlicePlaceholderPage
-                      title="Publisher Orders"
-                      subtitle="Review and confirm pending replenishment orders."
-                      owner="Member 4 — Publisher Orders, Reports & QA"
-                      endpoints={['GET /api/publisher-orders', 'PATCH /api/publisher-orders/:id/confirm']}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/reports"
-                  element={
-                    <SlicePlaceholderPage
-                      title="System Reports"
-                      subtitle="Sales totals, top customers, top books by category, and replenishment reports."
-                      owner="Member 4 — Publisher Orders, Reports & QA"
-                      endpoints={['GET /api/reports/sales', 'GET /api/reports/top-customers', 'GET /api/reports/top-books', 'GET /api/reports/book-orders/:isbn', 'GET /api/reports/pending-orders']}
-                    />
-                  }
-                />
+                <Route path="/admin/publisher-orders" element={<PublisherOrdersPage />} />
+                <Route path="/admin/reports" element={<ReportsPage />} />
               </Route>
             </Route>
           </Route>
