@@ -8,4 +8,4 @@ export const addToCart = (isbn, quantity = 1) => send('/cart', 'POST', { isbn, q
 export const setCartQuantity = (isbn, quantity) => send(itemPath(isbn), 'PATCH', { quantity });
 export const removeCartItem = (isbn) => send(itemPath(isbn), 'DELETE');
 export const checkout = (card) => send('/cart/checkout', 'POST', card);
-export const getOrders = () => apiFetch('/orders');
+export const getOrders = () => apiFetch('/cart/orders');

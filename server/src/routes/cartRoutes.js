@@ -15,8 +15,8 @@ const router = Router();
 router.post('/', requireAuth, requireCustomer, addToCart);
 router.get('/', requireAuth, requireCustomer, getCart);
 router.post('/checkout', requireAuth, requireCustomer, checkout);
-router.patch('/:isbn', setCartQuantity);
-router.delete('/:isbn', deleteCartItem);
-router.get('/orders', getOrders);
+router.patch('/:isbn', requireAuth, requireCustomer, setCartQuantity);
+router.delete('/:isbn', requireAuth, requireCustomer, deleteCartItem);
+router.get('/orders', requireAuth, requireCustomer, getOrders);
 
 export default router;
