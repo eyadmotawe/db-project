@@ -5,6 +5,7 @@ import profileRoutes from './profileRoutes.js';
 import catalogRoutes from './catalogRoutes.js';
 import publisherOrderRoutes from './publisherOrderRoutes.js';
 import reportRoutes from './reportRoutes.js';
+import cartRoutes from './cartRoutes.js';
 
 const router = Router();
 
@@ -30,5 +31,7 @@ router.use('/profile', profileRoutes);
 router.use('/publisher-orders', publisherOrderRoutes);
 router.use('/reports', reportRoutes);
 router.use('/', catalogRoutes);
+router.use('/cart', cartRoutes);
+
 
 export default router;
