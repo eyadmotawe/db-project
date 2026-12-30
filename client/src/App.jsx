@@ -18,6 +18,25 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 9999,
+            padding: '8px 16px',
+            background: '#2563eb',
+            color: '#ffffff',
+            textAlign: 'center',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            boxShadow: '0 -2px 10px rgba(15, 23, 42, 0.15)',
+          }}
+        >
+          This is dummy PR 2
+        </div>
         <Routes>
           <Route element={<GuestRoute />}>
             <Route path="/login" element={<LoginPage />} />
