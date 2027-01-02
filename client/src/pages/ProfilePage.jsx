@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import {
-  validatePasswordChangeForm,
-  validateProfileForm,
-} from '../utils/validation.js';
+import { validateProfileForm } from '../utils/validation.js';
 
 function getInitials(user) {
   if (!user) return '?';
@@ -28,16 +25,6 @@ export default function ProfilePage() {
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
-
-  const [pwForm, setPwForm] = useState({
-    current_password: '',
-    new_password: '',
-    confirm_new_password: '',
-  });
-  const [pwFieldErrors, setPwFieldErrors] = useState({});
-  const [pwError, setPwError] = useState('');
-  const [pwSuccess, setPwSuccess] = useState('');
-  const [savingPw, setSavingPw] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -66,20 +53,6 @@ export default function ProfilePage() {
     if (profileSuccess) setProfileSuccess('');
   }
 
-  function handlePwChange(e) {
-    const { name, value } = e.target;
-    setPwForm((prev) => ({ ...prev, [name]: value }));
-    if (pwFieldErrors[name]) {
-      setPwFieldErrors((prev) => {
-        const next = { ...prev };
-        delete next[name];
-        return next;
-      });
-    }
-    if (pwError) setPwError('');
-    if (pwSuccess) setPwSuccess('');
-  }
-
   async function handleProfileSubmit(e) {
     e.preventDefault();
     setProfileError('');
@@ -96,55 +69,14 @@ export default function ProfilePage() {
     try {
       await updateProfile(profileForm);
       setProfileFieldErrors({});
-      setProfileSuccess('Personal information updated successfully.');
+      setProfileSuccess('Personal information updated locally.');
     } catch (err) {
       if (err.fields) {
         setProfileFieldErrors(err.fields);
-      } else if (err.status === 409) {
-        if (/email/i.test(err.message)) {
-          setProfileFieldErrors({ email: err.message });
-        } else if (/username/i.test(err.message)) {
-          setProfileFieldErrors({ username: err.message });
-        }
       }
       setProfileError(err.message || 'Failed to update profile');
     } finally {
       setSavingProfile(false);
-    }
-  }
-
-  async function handlePasswordSubmit(e) {
-    e.preventDefault();
-    setPwError('');
-    setPwSuccess('');
-
-    const clientErrors = validatePasswordChangeForm(pwForm);
-    if (Object.keys(clientErrors).length > 0) {
-      setPwFieldErrors(clientErrors);
-      setPwError('Please fix the highlighted password fields.');
-      return;
-    }
-
-    setSavingPw(true);
-    try {
-      await updateProfile({
-        current_password: pwForm.current_password,
-        new_password: pwForm.new_password,
-      });
-      setPwForm({
-        current_password: '',
-        new_password: '',
-        confirm_new_password: '',
-      });
-      setPwFieldErrors({});
-      setPwSuccess('Password updated successfully.');
-    } catch (err) {
-      if (err.fields) {
-        setPwFieldErrors(err.fields);
-      }
-      setPwError(err.message || 'Failed to update password');
-    } finally {
-      setSavingPw(false);
     }
   }
 
@@ -154,7 +86,7 @@ export default function ProfilePage() {
         <div>
           <h1 className="page-title">Profile &amp; Settings</h1>
           <p className="page-subtitle">
-            Manage your personal details, shipping address, and account password.
+            Manage demo profile details and shipping address (in-memory only, no login or database required).
           </p>
         </div>
       </div>
@@ -308,104 +240,6 @@ export default function ProfilePage() {
               </div>
             </form>
           </section>
-
-          <section className="card">
-            <h2 className="card-title">Change Password</h2>
-            <p className="card-subtitle">
-              Verify your current password before setting a new one.
-            </p>
-
-            {pwError && (
-              <div className="alert alert--error" role="alert">
-                {pwError}
-              </div>
-            )}
-            {pwSuccess && (
-              <div className="alert alert--success" role="status">
-                {pwSuccess}
-              </div>
-            )}
-
-            <form onSubmit={handlePasswordSubmit} noValidate>
-              <div className="form-grid">
-                <div className="form-field form-field--full">
-                  <label className="form-label" htmlFor="pw-current">
-                    Current Password
-                  </label>
-                  <input
-                    id="pw-current"
-                    name="current_password"
-                    type="password"
-                    className={`form-input ${
-                      pwFieldErrors.current_password ? 'form-input--error' : ''
-                    }`}
-                    value={pwForm.current_password}
-                    onChange={handlePwChange}
-                    autoComplete="current-password"
-                  />
-                  {pwFieldErrors.current_password && (
-                    <span className="field-error">{pwFieldErrors.current_password}</span>
-                  )}
-                </div>
-
-                <div className="form-field">
-                  <label className="form-label" htmlFor="pw-new">
-                    New Password
-                  </label>
-                  <input
-                    id="pw-new"
-                    name="new_password"
-                    type="password"
-                    className={`form-input ${
-                      pwFieldErrors.new_password ? 'form-input--error' : ''
-                    }`}
-                    value={pwForm.new_password}
-                    onChange={handlePwChange}
-                    autoComplete="new-password"
-                  />
-                  {pwFieldErrors.new_password ? (
-                    <span className="field-error">{pwFieldErrors.new_password}</span>
-                  ) : (
-                    <span className="field-hint">
-                      Min 8 chars, at least one letter and one number.
-                    </span>
-                  )}
-                </div>
-
-                <div className="form-field">
-                  <label className="form-label" htmlFor="pw-confirm">
-                    Confirm New Password
-                  </label>
-                  <input
-                    id="pw-confirm"
-                    name="confirm_new_password"
-                    type="password"
-                    className={`form-input ${
-                      pwFieldErrors.confirm_new_password ? 'form-input--error' : ''
-                    }`}
-                    value={pwForm.confirm_new_password}
-                    onChange={handlePwChange}
-                    autoComplete="new-password"
-                  />
-                  {pwFieldErrors.confirm_new_password && (
-                    <span className="field-error">
-                      {pwFieldErrors.confirm_new_password}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="form-actions">
-                <button
-                  type="submit"
-                  className="btn btn--primary"
-                  disabled={savingPw}
-                >
-                  {savingPw ? 'Updating...' : 'Update Password'}
-                </button>
-              </div>
-            </form>
-          </section>
         </div>
 
         <aside className="navy-panel">
@@ -416,7 +250,7 @@ export default function ProfilePage() {
             </h2>
             <p className="profile-summary-handle">@{user?.username}</p>
             <span className="pill pill--navy">
-              {isAdmin ? 'Administrator' : 'Customer'}
+              {isAdmin ? 'Admin View' : 'Customer View'}
             </span>
           </div>
 

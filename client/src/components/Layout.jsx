@@ -15,7 +15,6 @@ import {
   ChartIcon,
   CloseIcon,
   DiscoverIcon,
-  LogoutIcon,
   MenuIcon,
   OrdersIcon,
   PlusBookIcon,
@@ -32,7 +31,6 @@ const CUSTOMER_LINKS = [
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Dashboard', icon: ChartIcon },
-  { to: '/books', label: 'Catalog & Search', icon: DiscoverIcon },
   { to: '/admin/books/new', label: 'Add Book', icon: PlusBookIcon },
   { to: '/admin/publishers', label: 'Publishers', icon: BuildingIcon },
   { to: '/admin/publisher-orders', label: 'Publisher Orders', icon: TruckIcon },
@@ -47,7 +45,7 @@ function getInitials(user) {
 }
 
 export default function Layout() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, setRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -56,13 +54,10 @@ export default function Layout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(urlQ);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const debounceRef = useRef(null);
   const lastWrittenQRef = useRef(urlQ);
   const wasBooksPageRef = useRef(isBooksPage);
-
-  const navLinks = isAdmin ? ADMIN_LINKS : CUSTOMER_LINKS;
 
   useEffect(() => {
     const enteredBooksPage = !wasBooksPageRef.current && isBooksPage;
@@ -131,14 +126,6 @@ export default function Layout() {
     }
   }
 
-  async function handleLogout() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    await logout();
-    setLoggingOut(false);
-    navigate('/login', { replace: true });
-  }
-
   return (
     <div className="app-shell">
       <div
@@ -165,14 +152,30 @@ export default function Layout() {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          <span className="sidebar-section-label">
-            {isAdmin ? 'Admin Console' : 'Storefront'}
-          </span>
-          {navLinks.map(({ to, label, icon: Icon }) => (
+          <span className="sidebar-section-label">Storefront</span>
+          {CUSTOMER_LINKS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={to === '/books' || to === '/admin'}
+              end={to === '/books'}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'nav-item--active' : ''}`
+              }
+            >
+              <span className="nav-item-icon">
+                <Icon />
+              </span>
+              <span>{label}</span>
+            </NavLink>
+          ))}
+
+          <span className="sidebar-section-label">Admin Console</span>
+          {ADMIN_LINKS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/admin'}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 `nav-item ${isActive ? 'nav-item--active' : ''}`
@@ -201,18 +204,6 @@ export default function Layout() {
             </span>
             <span>Profile &amp; Settings</span>
           </NavLink>
-
-          <button
-            type="button"
-            className="nav-item nav-item--danger"
-            onClick={handleLogout}
-            disabled={loggingOut}
-          >
-            <span className="nav-item-icon">
-              <LogoutIcon />
-            </span>
-            <span>{loggingOut ? 'Logging out...' : 'Logout'}</span>
-          </button>
         </div>
       </aside>
 
@@ -253,13 +244,28 @@ export default function Layout() {
           </div>
 
           <div className="topbar-right">
-            <span
-              className={`role-badge ${
-                isAdmin ? 'role-badge--admin' : 'role-badge--customer'
-              }`}
-            >
-              {isAdmin ? 'Admin' : 'Customer'}
-            </span>
+            <div className="view-toggle" role="group" aria-label="View mode">
+              <button
+                type="button"
+                className={`view-toggle-btn ${
+                  !isAdmin ? 'view-toggle-btn--active' : ''
+                }`}
+                aria-pressed={!isAdmin}
+                onClick={() => setRole('customer')}
+              >
+                Customer
+              </button>
+              <button
+                type="button"
+                className={`view-toggle-btn ${
+                  isAdmin ? 'view-toggle-btn--active' : ''
+                }`}
+                aria-pressed={isAdmin}
+                onClick={() => setRole('admin')}
+              >
+                Admin
+              </button>
+            </div>
 
             <Link to="/profile" className="user-chip" title="View profile">
               <span className="avatar">{getInitials(user)}</span>
