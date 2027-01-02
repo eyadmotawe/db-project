@@ -1,98 +1,31 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  apiFetch,
-  clearStoredToken,
-  getStoredToken,
-  setStoredToken,
-} from '../api/client.js';
+import { createContext, useCallback, useContext, useState } from 'react';
+import { apiFetch } from '../api/client.js';
+import { getDemoUser } from '../api/mockApi.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const refreshUser = useCallback(async () => {
-    const token = getStoredToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return null;
-    }
-
-    try {
-      const data = await apiFetch('/auth/me');
-      setUser(data.user);
-      return data.user;
-    } catch {
-      clearStoredToken();
-      setUser(null);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
-
-  const login = useCallback(async ({ username, password }) => {
-    const data = await apiFetch('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    });
-    setStoredToken(data.token);
-    setUser(data.user);
-    return data.user;
-  }, []);
-
-  const signup = useCallback(async (payload) => {
-    const data = await apiFetch('/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    setStoredToken(data.token);
-    setUser(data.user);
-    return data.user;
-  }, []);
-
-  const logout = useCallback(async () => {
-    try {
-      if (getStoredToken()) {
-        await apiFetch('/auth/logout', { method: 'POST' });
-      }
-    } catch {
-      // Clear local session even if token already expired
-    } finally {
-      clearStoredToken();
-      setUser(null);
-    }
-  }, []);
+  const [user, setUser] = useState(() => getDemoUser());
+  const [role, setRole] = useState('customer');
 
   const updateProfile = useCallback(async (payload) => {
     const data = await apiFetch('/profile', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
-    if (data.token) {
-      setStoredToken(data.token);
-    }
     setUser(data.user);
     return data.user;
   }, []);
 
   const value = {
-    user,
-    loading,
-    isAuthenticated: Boolean(user),
-    isAdmin: user?.role === 'admin',
-    isCustomer: user?.role === 'customer',
-    login,
-    signup,
-    logout,
+    user: { ...user, role },
+    loading: false,
+    isAuthenticated: true,
+    isAdmin: role === 'admin',
+    isCustomer: role === 'customer',
+    role,
+    setRole,
     updateProfile,
-    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
