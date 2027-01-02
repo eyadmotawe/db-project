@@ -10,13 +10,7 @@ RUN npm --workspace=client run build
 FROM nginxinc/nginx-unprivileged:alpine
 USER root
 COPY --from=build /app/client/dist /usr/share/nginx/html
-RUN printf 'server {\n\
-    listen 8080;\n\
-    root /usr/share/nginx/html;\n\
-    index index.html;\n\
-    location / {\n\
-        try_files $uri $uri/ /index.html;\n\
-    }\n\
-}\n' > /etc/nginx/conf.d/default.conf
+COPY client/nginx.conf /etc/nginx/conf.d/default.conf
+RUN chmod 644 /etc/nginx/conf.d/default.conf
 USER 101
 EXPOSE 8080
