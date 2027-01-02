@@ -77,7 +77,7 @@ export default function AdminDashboardPage() {
           <section className="card">
             <div className="section-heading">
               <h2 className="card-title">Store Snapshot</h2>
-              <span>Live metrics from MySQL</span>
+              <span>Demo in-memory data</span>
             </div>
 
             <div className="stat-grid" style={{ marginTop: 0 }}>
